@@ -1,0 +1,9 @@
+- insert:
+    - id: only1gpu
+      name: 'dsh-only1gpu'
+      config:
+        configPath: ""
+        autoManageBroker: true
+        brokerUrl: ""
+        tokenFile: ""
+        submitTimeoutMs: 1800000

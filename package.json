@@ -1,0 +1,84 @@
+{
+  "name": "dsh-only1gpu",
+  "version": "0.2.3",
+  "description": "Single-local-GPU mutual exclusion broker and DSH plugin with a per-session 3-way switch (Off / Cloud Monitor / Local Exec), UI control pane, SQLite ledger, VRAM gating, and strict privacy redaction.",
+  "type": "module",
+  "main": "./index.js",
+  "license": "MIT",
+  "author": "EtherealHeart Studio",
+  "homepage": "https://github.com/EtherealHeartStudio/dsh-only1gpu#readme",
+  "bugs": {
+    "url": "https://github.com/EtherealHeartStudio/dsh-only1gpu/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EtherealHeartStudio/dsh-only1gpu.git"
+  },
+  "engines": {
+    "node": ">=22.13.0",
+    "dsh": "^0.4.0-rc.2"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-model-selection",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
+    }
+  },
+  "bin": {
+    "only1gpu-broker": "./src/cli.js"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./broker": "./src/broker/broker.js",
+    "./server": "./src/broker/server.js",
+    "./service": "./src/broker/service.js",
+    "./client-api": "./src/plugin/client.js",
+    "./doctor": "./src/plugin/doctor.js",
+    "./config": "./src/shared/config.js",
+    "./errors": "./src/shared/errors.js",
+    "./redact": "./src/shared/redact.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "README.md",
+    "docs",
+    "locale",
+    "skills",
+    "examples",
+    "src"
+  ],
+  "icon": "./icon.svg",
+  "scripts": {
+    "start": "node ./src/cli.js start",
+    "doctor": "node ./src/cli.js doctor",
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "gpu",
+    "vram",
+    "comfyui",
+    "ollama",
+    "llm",
+    "broker"
+  ]
+}

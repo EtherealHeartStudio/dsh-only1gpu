@@ -1,0 +1,47 @@
+{
+  "dataDir": "./data/ollama-comfyui",
+  "listen": {
+    "host": "127.0.0.1",
+    "port": 17890,
+    "tokenEnv": "ONLY1GPU_TOKEN",
+    "allowNonLoopback": false
+  },
+  "gpu": {
+    "probe": "auto",
+    "freeThresholdMiB": 16000,
+    "gateTimeoutMs": 45000,
+    "pollIntervalMs": 1000
+  },
+  "retry": {
+    "maxAttempts": 2,
+    "backoffMs": 2000,
+    "jobTimeoutMs": 300000,
+    "noProgressTimeoutMs": 120000,
+    "consecutiveFailuresBeforePause": 2
+  },
+  "resident": {
+    "name": "ollama",
+    "baseUrl": "http://127.0.0.1:11434",
+    "healthUrl": "http://127.0.0.1:11434/api/tags",
+    "startCommand": null,
+    "stopCommand": null,
+    "stopTimeoutMs": 20000,
+    "startTimeoutMs": 60000,
+    "preStopHook": null,
+    "postStartHook": null
+  },
+  "defaultWorker": "comfyui",
+  "workers": {
+    "comfyui": {
+      "type": "comfyui",
+      "baseUrl": "http://127.0.0.1:8188",
+      "healthUrl": "http://127.0.0.1:8188/system_stats",
+      "startCommand": null,
+      "stopCommand": null,
+      "freeOnStop": true,
+      "stopTimeoutMs": 20000,
+      "startTimeoutMs": 60000,
+      "pollIntervalMs": 1000
+    }
+  }
+}

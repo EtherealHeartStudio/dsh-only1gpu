@@ -1,0 +1,12 @@
+node_modules/
+data/
+comfyui-output/
+*.local.json
+*.token
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.lock
+*.log
+.DS_Store
+Thumbs.db

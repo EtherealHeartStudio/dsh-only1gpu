@@ -1,0 +1,47 @@
+{
+  "dataDir": "./data/strata-comfyui",
+  "listen": {
+    "host": "127.0.0.1",
+    "port": 17890,
+    "tokenEnv": "ONLY1GPU_TOKEN",
+    "allowNonLoopback": false
+  },
+  "gpu": {
+    "probe": "auto",
+    "freeThresholdMiB": 18000,
+    "gateTimeoutMs": 60000,
+    "pollIntervalMs": 1000
+  },
+  "retry": {
+    "maxAttempts": 3,
+    "backoffMs": 3000,
+    "jobTimeoutMs": 600000,
+    "noProgressTimeoutMs": 180000,
+    "consecutiveFailuresBeforePause": 3
+  },
+  "resident": {
+    "name": "strata",
+    "baseUrl": "http://127.0.0.1:8080",
+    "healthUrl": "http://127.0.0.1:8080/health",
+    "startCommand": null,
+    "stopCommand": null,
+    "stopTimeoutMs": 30000,
+    "startTimeoutMs": 120000,
+    "preStopHook": null,
+    "postStartHook": null
+  },
+  "defaultWorker": "comfyui",
+  "workers": {
+    "comfyui": {
+      "type": "comfyui",
+      "baseUrl": "http://127.0.0.1:10002",
+      "healthUrl": "http://127.0.0.1:10002/system_stats",
+      "startCommand": null,
+      "stopCommand": null,
+      "freeOnStop": true,
+      "stopTimeoutMs": 30000,
+      "startTimeoutMs": 120000,
+      "pollIntervalMs": 1000
+    }
+  }
+}

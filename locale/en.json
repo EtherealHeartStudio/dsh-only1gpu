@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Only1GPU",
+    "description": "Coordinate exclusive single-local-GPU access between a resident LLM service and on-demand batch workers (ComfyUI / HTTP / CLI). Includes a per-session 3-way switch (Off / Cloud Monitor / Local Exec), guided dual-session setup and 1-to-1 pairing across projects, UI control pane, auto-managed broker, and strict status redaction.",
+    "detail": "docs/DETAIL.md"
+  }
+}

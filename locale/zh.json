@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Only1GPU 单卡调度",
+    "description": "在常驻本地 LLM 服务与按需批处理引擎（ComfyUI / HTTP / CLI）之间协调单张本地 GPU 独占切换。提供会话级三档切换开关（关 / 云端监控 / 本地执行）、新会话引导与跨项目 1 对 1 会话配对、一键同项目建对、可视化状态控制面板、自动托管 Broker 与严格隐私脱敏。",
+    "detail": "docs/DETAIL.md"
+  }
+}
