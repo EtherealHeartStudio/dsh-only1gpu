@@ -1,6 +1,6 @@
 {
   "name": "dsh-only1gpu",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Single-local-GPU mutual exclusion broker and DSH plugin with a per-session 3-way switch (Off / Cloud Monitor / Local Exec), UI control pane, SQLite ledger, VRAM gating, and strict privacy redaction.",
   "type": "module",
   "main": "./index.js",

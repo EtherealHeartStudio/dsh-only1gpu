@@ -48,7 +48,7 @@ function makeConfig(dir, residentUrl, comfyUrl, httpUrl, cmdScriptPath, extraRet
         ...extraRetry,
       },
       resident: {
-        name: 'strata-secret-local',
+        name: 'mock-resident-secret',
         baseUrl: residentUrl,
         healthUrl: `${residentUrl}/health`,
         preStopHook: `${residentUrl}/pre-stop`,
@@ -172,7 +172,7 @@ test('1 & 2. happy path with payload + payloadFile and strict privacy redaction'
     'CLIENT_JOB_SECRET_BETA',
     'SECRET_PATH_WORKFLOW',
     h.dir,
-    'strata-secret-local',
+    'mock-resident-secret',
     'FAKE-GPU-SECRET-NAME',
   ]) {
     assert.equal(
@@ -422,4 +422,31 @@ test('9. bearer token auth is enforced on localhost server', async (t) => {
     headers: { authorization: `Bearer ${h.svc.token}` },
   });
   assert.equal(okRes.status, 200);
+});
+
+test('10. /control/* errors are redacted to fixed error codes without leaking raw messages', async (t) => {
+  const h = await setupHarness(t);
+  const secretDetail = 'C:\\secret\\local-binary.exe --api-key=TOPSECRET';
+  const origRestart = h.svc.broker.restartService.bind(h.svc.broker);
+  h.svc.broker.restartService = async () => {
+    throw new Error(`spawn failed: ${secretDetail}`);
+  };
+  t.after(() => {
+    h.svc.broker.restartService = origRestart;
+  });
+
+  const res = await fetch(`${h.svc.url}/control/restart`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${h.svc.token}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ service: 'resident' }),
+  });
+  assert.equal(res.status, 500);
+  const body = await res.json();
+  assert.equal(body.error.code, 'INTERNAL_ERROR');
+  assert.equal(body.error.message, 'Request failed: INTERNAL_ERROR');
+  assert.equal(JSON.stringify(body).includes(secretDetail), false);
+  assert.equal(JSON.stringify(body).includes('TOPSECRET'), false);
 });

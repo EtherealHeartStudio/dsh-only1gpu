@@ -34,8 +34,8 @@
   "workers": {
     "comfyui": {
       "type": "comfyui",
-      "baseUrl": "http://127.0.0.1:10002",
-      "healthUrl": "http://127.0.0.1:10002/system_stats",
+      "baseUrl": "http://127.0.0.1:8188",
+      "healthUrl": "http://127.0.0.1:8188/system_stats",
       "startCommand": null,
       "stopCommand": null,
       "freeOnStop": true,

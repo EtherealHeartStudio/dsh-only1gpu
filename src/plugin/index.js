@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
+import { sanitizeErrorCode } from '../shared/errors.js';
 import { BrokerClient } from './client.js';
 import { runDoctor } from './doctor.js';
 import {
@@ -85,7 +86,6 @@ export function resolvePluginConfig(ctx, localConfig = {}) {
     profilePath: localConfig.profilePath ?? hostConfig.profilePath ?? null,
     token: localConfig.token ?? hostConfig.token ?? null,
     client: localConfig.client ?? hostConfig.client ?? null,
-    registerSlashCommand: localConfig.registerSlashCommand === true,
   };
 }
 
@@ -172,26 +172,36 @@ export function buildControlTool(getActiveClient, wakeLocalSessions = null) {
     output: ANY_OBJECT_OUTPUT,
     execute: async (args) => {
       const client = getActiveClient();
-      switch (args?.action) {
-        case 'pause':
-          return client.pause(args.batchId);
-        case 'resume':
-          return client.resume(args.batchId);
-        case 'retry':
-          if (!args.jobId) throw new Error('jobId is required when action is "retry"');
-          return client.retryJob(args.jobId);
-        case 'restart':
-          if (args.service !== 'resident' && args.service !== 'worker') {
-            throw new Error('service must be "resident" or "worker" when action is "restart"');
-          }
-          return client.restartService(args.service, args.worker);
-        case 'wake_local':
-          if (typeof wakeLocalSessions !== 'function') {
-            return { ok: false, woken: 0, reason: 'WAKE_UNAVAILABLE' };
-          }
-          return wakeLocalSessions({ batchId: args.batchId });
-        default:
-          throw new Error(`Unsupported control action: ${String(args?.action)}`);
+      try {
+        switch (args?.action) {
+          case 'pause':
+            return await client.pause(args.batchId);
+          case 'resume':
+            return await client.resume(args.batchId);
+          case 'retry':
+            if (!args.jobId) throw new Error('jobId is required when action is "retry"');
+            return await client.retryJob(args.jobId);
+          case 'restart':
+            if (args.service !== 'resident' && args.service !== 'worker') {
+              throw new Error('service must be "resident" or "worker" when action is "restart"');
+            }
+            return await client.restartService(args.service, args.worker);
+          case 'wake_local':
+            if (typeof wakeLocalSessions !== 'function') {
+              return { ok: false, woken: 0, reason: 'WAKE_UNAVAILABLE' };
+            }
+            return wakeLocalSessions({ batchId: args.batchId });
+          default:
+            throw new Error(`Unsupported control action: ${String(args?.action)}`);
+        }
+      } catch (err) {
+        const code = err && typeof err === 'object' && 'code' in err
+          ? sanitizeErrorCode(err.code)
+          : null;
+        if (code) {
+          return { ok: false, code, error: `Control request failed: ${code}` };
+        }
+        throw err;
       }
     },
   };
@@ -1086,8 +1096,13 @@ function buildRoutes({ ctx, supervisor, modeStore, scopeManager, getClient, getC
           }
           return jsonResponse({ ok: true, result });
         } catch (err) {
-          const code = err && typeof err === 'object' && 'code' in err ? err.code : 'INTERNAL_ERROR';
-          return jsonResponse({ ok: false, code, error: err instanceof Error ? err.message : String(err) }, 500);
+          const code = sanitizeErrorCode(err && typeof err === 'object' && 'code' in err ? err.code : null)
+            ?? 'INTERNAL_ERROR';
+          return jsonResponse({
+            ok: false,
+            code,
+            error: `Control request failed: ${code}`,
+          }, 500);
         }
       },
     },

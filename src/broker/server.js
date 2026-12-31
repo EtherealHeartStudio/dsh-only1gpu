@@ -98,6 +98,7 @@ function statusForError(code) {
  */
 export function createBrokerServer({ broker, token }) {
   const server = http.createServer(async (req, res) => {
+    let pathname = '';
     try {
       const auth = req.headers.authorization ?? '';
       const provided = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
@@ -110,7 +111,7 @@ export function createBrokerServer({ broker, token }) {
 
       const url = new URL(req.url ?? '/', 'http://127.0.0.1');
       const method = (req.method ?? 'GET').toUpperCase();
-      const pathname = url.pathname;
+      pathname = url.pathname;
 
       if (method === 'GET' && pathname === '/status') {
         sendJson(res, 200, await broker.getPublicStatus());
@@ -199,11 +200,16 @@ export function createBrokerServer({ broker, token }) {
     } catch (err) {
       const c = classifyError(err);
       const code = err instanceof Only1GpuError ? err.code : c.code;
+      const retryable = err instanceof Only1GpuError ? err.retryable : c.retryable;
+      const isLocalRoute = pathname.startsWith('/local/');
       sendJson(res, statusForError(code), {
         error: {
           code,
-          retryable: err instanceof Only1GpuError ? err.retryable : c.retryable,
-          message: err instanceof Error ? err.message : String(err),
+          retryable,
+          // Keep raw diagnostic messages strictly on /local/* routes.
+          message: isLocalRoute
+            ? (err instanceof Error ? err.message : String(err))
+            : `Request failed: ${code}`,
         },
       });
     }

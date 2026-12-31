@@ -29,6 +29,10 @@ Zero-dependency Node.js (`>=22.13.0`, ESM) broker and DSH Web/Host plugin for ex
 
 ### 在 DSH 中使用（推荐，纯 UI）
 
+```bash
+dsh plugin --profile desktop add github:EtherealHeartStudio/dsh-only1gpu
+```
+
 1. 安装 `dsh-only1gpu` 后打开 **插件 → Only1GPU**，填入本地 Broker 配置文件路径（`configPath`）并保持 **自动托管 Broker** 开启。
 2. 在项目里打开两个会话，通过模型菜单的 **单卡模式** 分别设为 **`本地执行`**（选择本地模型）和 **`云端监控`**（选择云端模型）。
 3. 新会话开启模式后，可直接按 Agent 的引导回复确认，或在 **状态/控制 › → 1 对 1 配对** 中点击 **同项目一键创建并配对双会话**；也可以复制一侧会话 ID 粘贴到另一侧点 **配对**。不同项目可分别建立独立会话对。

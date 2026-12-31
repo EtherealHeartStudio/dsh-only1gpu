@@ -861,7 +861,7 @@ test('enabling mode on an unpaired session sends one onboarding prompt, and gpu_
     const selectedModels = new Map();
     let globalDefaultSaved = 0;
 
-    const makeRichAgent = (id, { cwd = 'D:/proj-alpha', initialModel = null } = {}) => {
+    const makeRichAgent = (id, { cwd = '/mock-workspace/proj-alpha', initialModel = null } = {}) => {
       const a = createFakeAgent(id);
       a.session.header.cwd = cwd;
       a.followup = (msg) => followups.push({ sessionId: id, msg });
@@ -873,7 +873,7 @@ test('enabling mode on an unpaired session sends one onboarding prompt, and gpu_
     };
 
     const starter = makeRichAgent('starter-sess', {
-      cwd: 'D:/proj-alpha',
+      cwd: '/mock-workspace/proj-alpha',
       initialModel: { provider: 'cloud-p', model: 'gemini-test' },
     });
 
@@ -889,7 +889,7 @@ test('enabling mode on an unpaired session sends one onboarding prompt, and gpu_
         return {
           create: async (req) => {
             createdRecords.push(req);
-            const newAgent = makeRichAgent(req.sessionId, { cwd: 'D:/proj-alpha' });
+            const newAgent = makeRichAgent(req.sessionId, { cwd: '/mock-workspace/proj-alpha' });
             ctx._addAgent(newAgent);
             return { sessionId: req.sessionId };
           },
@@ -910,10 +910,10 @@ test('enabling mode on an unpaired session sends one onboarding prompt, and gpu_
       }
       if (name === 'llm') {
         return {
-          listProviders: async () => [{ id: 'local-strata' }, { id: 'cloud-p' }],
+          listProviders: async () => [{ id: 'local-mock' }, { id: 'cloud-p' }],
           listModels: async (providerId) => (
-            providerId === 'local-strata'
-              ? [{ id: 'qwen4-local', name: 'Qwen4 Local' }]
+            providerId === 'local-mock'
+              ? [{ id: 'mock-local-model', name: 'Mock Local Model' }]
               : [{ id: 'gemini-test', name: 'Gemini Test' }]
           ),
         };
@@ -980,7 +980,7 @@ test('enabling mode on an unpaired session sends one onboarding prompt, and gpu_
 
     const locId = createdRecords[0].sessionId;
     const monId = createdRecords[1].sessionId;
-    assert.deepEqual(selectedModels.get(locId), { provider: 'local-strata', model: 'qwen4-local' });
+    assert.deepEqual(selectedModels.get(locId), { provider: 'local-mock', model: 'mock-local-model' });
     assert.deepEqual(selectedModels.get(monId), { provider: 'cloud-p', model: 'gemini-test' });
     assert.deepEqual(
       renamedRecords.map((r) => r.title),
@@ -1011,6 +1011,57 @@ test('enabling mode on an unpaired session sends one onboarding prompt, and gpu_
     assert.ok(uiBody.localSessionId);
     assert.ok(uiBody.monitorSessionId);
     assert.equal(uiBody.pair.status, 'paired_online');
+
+    ctx.disposeAll();
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('gpu_control and /api/only1gpu/control redact error messages with known error codes', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'o1g-ctrl-redact-'));
+  try {
+    const leak = 'http://127.0.0.1:9999/secret/local/path';
+    const failingClient = {
+      ...makeFakeClient([]),
+      pause: async () => {
+        const err = new Error(`Only1GPU broker unreachable at ${leak}`);
+        err.code = 'BROKER_UNREACHABLE';
+        throw err;
+      },
+    };
+    const mon = createFakeAgent('mon-redact');
+    const ctx = createFakeHostCtx({ agents: [mon] });
+    plugin.apply(ctx, {
+      client: failingClient,
+      sessionModesPath: path.join(tmpDir, 'modes.json'),
+      autoStartOnApply: false,
+    });
+
+    await ctx._routes.get('/api/only1gpu/session-mode').fetch(
+      new Request('http://localhost/api/only1gpu/session-mode', {
+        method: 'POST',
+        body: JSON.stringify({ sessionId: 'mon-redact', mode: 'monitor', skipGreeting: true }),
+      }),
+    );
+
+    const toolRes = await mon._ownTools.get('gpu_control').execute({ action: 'pause' });
+    assert.equal(toolRes.ok, false);
+    assert.equal(toolRes.code, 'BROKER_UNREACHABLE');
+    assert.equal(toolRes.error, 'Control request failed: BROKER_UNREACHABLE');
+    assert.equal(JSON.stringify(toolRes).includes(leak), false);
+
+    const routeRes = await ctx._routes.get('/api/only1gpu/control').fetch(
+      new Request('http://localhost/api/only1gpu/control', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'pause', sessionId: 'mon-redact' }),
+      }),
+    );
+    assert.equal(routeRes.status, 500);
+    const routeBody = await routeRes.json();
+    assert.equal(routeBody.code, 'BROKER_UNREACHABLE');
+    assert.equal(routeBody.error, 'Control request failed: BROKER_UNREACHABLE');
+    assert.equal(JSON.stringify(routeBody).includes(leak), false);
 
     ctx.disposeAll();
   } finally {
